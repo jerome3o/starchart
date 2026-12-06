@@ -1,2 +1,0 @@
-google-genai>=2.25
-mcp>=2.2

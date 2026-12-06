@@ -31,7 +31,7 @@ import java.util.Date
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-/** Everything that isn't a core feature: permissions, tracking, sync, tests. */
+/** Everything that isn't a core feature: permissions, tracking, tests. */
 class SettingsFragment : Fragment() {
 
     private lateinit var db: LocationDb
@@ -78,42 +78,9 @@ class SettingsFragment : Fragment() {
         setUpMapStyle(view)
         setUpPermissions(view)
         setUpLocationTracking(view)
-        setUpSync(view)
         setUpNotificationButtons(view)
         setUpDailyReminderSwitch(view)
-        setUpNudgesSwitch(view)
         setUpOverlaySwitch(view)
-    }
-
-    /** Claude's hourly nudges live on the server; this mirrors and flips the setting. */
-    private fun setUpNudgesSwitch(view: View) {
-        val switch = view.findViewById<MaterialSwitch>(R.id.switch_nudges)
-        val status = view.findViewById<TextView>(R.id.nudges_status)
-        val app = requireContext().applicationContext
-        switch.isEnabled = false
-        fun apply(body: org.json.JSONObject?) {
-            Thread {
-                val result = try {
-                    if (body == null) Sync.call(app, "GET", "/api/settings") else Sync.call(app, "POST", "/api/settings", body)
-                } catch (_: Exception) { null }
-                view.post {
-                    if (!isAdded) return@post
-                    if (result == null) {
-                        status.text = getString(R.string.nudges_unavailable)
-                        return@post
-                    }
-                    switch.setOnCheckedChangeListener(null)
-                    switch.isChecked = result.optBoolean("nudges_enabled", true)
-                    switch.isEnabled = result.optBoolean("claude_enabled", false)
-                    status.text = getString(if (result.optBoolean("claude_enabled", false)) R.string.nudges_explain else R.string.nudges_no_key)
-                    switch.setOnCheckedChangeListener { _, checked ->
-                        switch.isEnabled = false
-                        apply(org.json.JSONObject().put("nudges_enabled", checked))
-                    }
-                }
-            }.start()
-        }
-        if (Sync.isLinked(app)) apply(null) else status.text = getString(R.string.nudges_unavailable)
     }
 
     override fun onResume() {
@@ -135,7 +102,6 @@ class SettingsFragment : Fragment() {
         view.findViewById<MaterialSwitch>(R.id.switch_location).isChecked = trackingEnabled
         view.findViewById<MaterialSwitch>(R.id.switch_overlay).isChecked = OverlayService.running
         updateLocationStatus()
-        updateSyncStatus()
     }
 
     // --- Map style -----------------------------------------------------------
@@ -314,60 +280,6 @@ class SettingsFragment : Fragment() {
     override fun onDestroy() {
         io.shutdown()
         super.onDestroy()
-    }
-
-    // --- Server sync ---------------------------------------------------------
-
-    private fun setUpSync(view: View) {
-        val context = requireContext()
-        view.findViewById<Button>(R.id.btn_link_server).setOnClickListener {
-            if (Sync.isLinked(context)) {
-                // Revokes the token on the server too (best effort, in the background).
-                Sync.unlinkAndRevoke(context)
-                SyncWorker.cancelPeriodic(context)
-                toast(R.string.sync_unlinked_toast)
-                updateSyncStatus()
-            } else {
-                val url = Sync.startPairing(context, Build.MODEL ?: "Android device")
-                startActivity(Intent(Intent.ACTION_VIEW, url))
-            }
-        }
-
-        view.findViewById<Button>(R.id.btn_sync_now).setOnClickListener {
-            if (!Sync.isLinked(context)) {
-                toast(R.string.sync_not_linked_toast)
-            } else {
-                SyncWorker.syncNow(context)
-                toast(R.string.sync_started_toast)
-            }
-        }
-
-        // Refresh the status line whenever a sync run finishes (or fails).
-        WorkManager.getInstance(context)
-            .getWorkInfosForUniqueWorkLiveData(SyncWorker.SYNC_NOW_WORK)
-            .observe(viewLifecycleOwner) { updateSyncStatus() }
-    }
-
-    private fun updateSyncStatus() {
-        val view = view ?: return
-        val context = requireContext()
-        val status = view.findViewById<TextView>(R.id.sync_status)
-        val linkButton = view.findViewById<Button>(R.id.btn_link_server)
-        val error = Sync.lastError(context)
-        val base = if (Sync.isLinked(context)) {
-            linkButton.setText(R.string.btn_unlink_server)
-            val lastSync = Sync.lastSyncTime(context)
-            getString(
-                R.string.sync_status_linked,
-                Sync.uploadedCount(context),
-                if (lastSync == 0L) getString(R.string.sync_never)
-                else DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(lastSync))
-            )
-        } else {
-            linkButton.setText(R.string.btn_link_server)
-            getString(R.string.sync_status_unlinked)
-        }
-        status.text = if (error == null) base else "$base\n⚠️ $error"
     }
 
     // --- Notification tests & reminders ----------------------------------------

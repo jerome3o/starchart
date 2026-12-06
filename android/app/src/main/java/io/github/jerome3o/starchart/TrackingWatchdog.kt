@@ -31,8 +31,6 @@ class TrackingWatchdog : BroadcastReceiver() {
         Thread {
             try {
                 check(app)
-                // Also the pickup point for phone commands while the phone dozes.
-                PhoneCommands.poll(app)
             } finally {
                 pending.finish()
             }
@@ -81,7 +79,6 @@ class TrackingWatchdog : BroadcastReceiver() {
             LocationDb.get(context).insert(
                 LocationDb.Fix(location.time, location.latitude, location.longitude, location.accuracy)
             )
-            if (Sync.isLinked(context) && Sync.hasNetwork(context)) Sync.uploadPending(context)
         } catch (e: Exception) {
             TrackingLog.log(context, "watchdog_no_fix", "${e.javaClass.simpleName}: ${e.message}")
         }

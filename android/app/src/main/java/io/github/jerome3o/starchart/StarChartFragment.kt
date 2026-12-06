@@ -75,21 +75,15 @@ class StarChartFragment : Fragment() {
 
     // --- Loading & rendering ---------------------------------------------------
 
+    /** Re-reads goals from the local database (e.g. after the one-time import). */
+    fun reload() = load()
+
     private fun load() {
         val view = view ?: return
         val context = requireContext()
         val swipe = view.findViewById<SwipeRefreshLayout>(R.id.swipe_refresh)
         val empty = view.findViewById<TextView>(R.id.empty_text)
-        val fab = view.findViewById<ExtendedFloatingActionButton>(R.id.fab_new_goal)
-        if (!Sync.isLinked(context)) {
-            swipe.isRefreshing = false
-            empty.text = getString(R.string.goals_unlinked)
-            empty.visibility = View.VISIBLE
-            fab.hide()
-            adapter.submit(emptyList())
-            return
-        }
-        fab.show()
+        if (io.isShutdown) return
         io.execute {
             try {
                 val fresh = GoalsApi.fetch(context)
@@ -156,7 +150,7 @@ class StarChartFragment : Fragment() {
         mutate(goal.plusEntry(failed = true)) { GoalsApi.logCompletion(requireContext(), goal.id, failed = true) }
     }
 
-    /** Removes whatever was logged last (a completion or a failure); the server decides which. */
+    /** Removes whatever was logged last this period (a completion or a failure). */
     private fun undo(goal: GoalsApi.Goal) {
         if (goal.count + goal.failed <= 0) return
         mutate(null) { GoalsApi.undo(requireContext(), goal.id) }
