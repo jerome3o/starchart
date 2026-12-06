@@ -59,13 +59,10 @@ abstract class BaseStarchartAppFunctionService : AppFunctionService() {
         )
     }
 
-    /** Fresh from the server when possible (also refreshes the cache the slider reads). */
+    /** Fresh from the local database (also refreshes the cache the slider reads). */
     private suspend fun snapshot(): GoalsApi.Snapshot = withContext(Dispatchers.IO) {
-        try {
-            GoalsApi.fetch(this@BaseStarchartAppFunctionService)
-        } catch (e: Exception) {
-            GoalsApi.cached(this@BaseStarchartAppFunctionService)
-                ?: throw AppFunctionElementNotFoundException("Starchart has no goals yet (is the app linked to the server?)")
+        GoalsApi.fetch(this@BaseStarchartAppFunctionService).also {
+            if (it.goals.isEmpty()) throw AppFunctionElementNotFoundException("Starchart has no goals yet")
         }
     }
 
@@ -100,7 +97,7 @@ data class GoalProgress(
     val target: Double,
     /** Completions needed by now to be on pace. */
     val targetByNow: Double,
-    /** Pace status reported by the server, "on_track" or "behind". */
+    /** Pace status, "on_track" or "behind". */
     val status: String,
     /** Length of the goal's period in days (7 or 14). */
     val periodDays: Int,

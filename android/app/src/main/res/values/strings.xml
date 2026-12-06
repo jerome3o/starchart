@@ -6,17 +6,6 @@
     <string name="map_photo_tap_again">%1$s · tap again to view</string>
     <string name="map_photo_no_location">%1$s · no location for this one · tap again to view</string>
     <string name="map_photo_approx">%1$s · placed from your track (approx.) · tap again to view</string>
-    <string name="nav_chat">Chat</string>
-    <string name="switch_nudges">Sassy Claude nudges</string>
-    <string name="nudges_explain">Off by default. When on and you\'re behind on a goal, Claude may roast you into action (8am–10pm, max 5 a day, 4h apart per goal).</string>
-    <string name="nudges_no_key">Needs an Anthropic API key on the server.</string>
-    <string name="nudges_unavailable">Link to the server to use nudges.</string>
-    <string name="chat_title">Claude</string>
-    <string name="chat_new">New chat</string>
-    <string name="chat_hint">Ask Claude anything…</string>
-    <string name="chat_send">Send</string>
-    <string name="chat_thinking">Thinking…</string>
-    <string name="chat_not_linked">Link the app to the server first (Settings → Link to server).</string>
     <string name="hint_goal_description">What is it and why? (Claude uses this)</string>
     <string name="app_function_description">Check habit goal progress and open the slider to log a goal.</string>
     <string name="app_function_display_description">Starchart habit goals</string>
@@ -38,12 +27,9 @@
     <string name="section_goals">Goals</string>
     <string name="goals_period_label">%1$s – %2$s · Day %3$d of %4$d</string>
     <string name="btn_new_goal">New goal</string>
-    <string name="goals_unlinked">Link to the server in Settings to manage your goals.</string>
     <string name="goals_empty">No goals yet — tap New goal to add one.</string>
     <string name="goals_load_failed">Couldn\'t load goals: %1$s</string>
     <string name="goal_action_failed">That didn\'t save: %1$s</string>
-    <string name="alarm_snooze">Snooze 10 min</string>
-    <string name="alarm_dismiss">Dismiss</string>
     <string name="pinned_done">Done</string>
     <string name="channel_alarms">Alarms</string>
     <string name="channel_alarms_description">Alarms set through Claude; they ring until dismissed</string>
@@ -131,29 +117,14 @@
     <string name="map_stats">%1$d fixes · %2$.1f km · %3$s–%4$s</string>
     <string name="map_point_info">%1$s · ±%2$d m</string>
 
-    <string name="section_sync">Server sync</string>
-    <string name="sync_status_unlinked">Not linked — location data stays on this phone only.</string>
-    <string name="sync_status_linked">%1$d fixes uploaded · last sync %2$s. New fixes upload immediately; hourly catch-up.</string>
-    <string name="sync_never">never</string>
-    <string name="btn_link_server">Link to server</string>
-    <string name="btn_unlink_server">Unlink from server</string>
-    <string name="btn_sync_now">Sync now</string>
-    <string name="pair_no_pending">This pairing link has expired. Tap “Link to server” again.</string>
-    <string name="pair_replace_confirm">Replace the current server link?</string>
-    <string name="pair_replace">Replace</string>
-    <string name="pair_failed">Couldn’t link to the server. The current link (if any) is unchanged.</string>
-    <string name="sync_linked_toast">Linked! Uploading location history…</string>
-    <string name="sync_unlinked_toast">Unlinked from the server.</string>
-    <string name="sync_not_linked_toast">Link to the server first.</string>
-    <string name="sync_started_toast">Sync started.</string>
-
     <string name="channel_services">Background services</string>
     <string name="channel_services_description">Persistent notifications while the overlay or location tracking runs</string>
     <string name="widget_label">Starchart goals</string>
     <string name="widget_description">Your goals and pace at a glance; tap + to log one.</string>
-    <string name="widget_period">Day %1$d of %2$d · synced %3$s</string>
+    <string name="widget_period">Day %1$d of %2$d</string>
     <string name="widget_more">+%1$d more — open Starchart</string>
     <string name="widget_empty">No goals yet — open Starchart to add some.</string>
     <string name="widget_log">Log a completion</string>
     <string name="charge_card_progress">%1$d/%2$s this period · %3$d days left</string>
+    <string name="import_done_toast">Goals moved onto this phone. Star Chart no longer talks to the server.</string>
 </resources>

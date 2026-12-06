@@ -49,7 +49,6 @@ class LocationService : Service() {
             try {
                 uploader.execute {
                     fixes.forEach { db.insert(it) }
-                    pushToServer()
                 }
             } catch (_: RejectedExecutionException) {
                 // The service is shutting down; still keep the fixes.
@@ -58,17 +57,8 @@ class LocationService : Service() {
         }
     }
 
-    // Inserts and uploads run one at a time on this thread, so a fix is
-    // always stored before the upload that should include it; upload
-    // failures are left for the hourly SyncWorker catch-up.
+    // Inserts run one at a time on this thread, off the main thread.
     private val uploader = Executors.newSingleThreadExecutor()
-
-    /** Runs on [uploader]. */
-    private fun pushToServer() {
-        if (!Sync.isLinked(this) || !Sync.hasNetwork(this)) return
-        Sync.uploadPending(this)
-        if (Sync.commandsWaiting) PhoneCommands.poll(this)
-    }
 
     private val powerReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {

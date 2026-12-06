@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Keep the device token, the location history and the chat transcript out of
+  Keep goals, the location history and app prefs out of
   Android cloud backups: none of it should leave the phone that way.
 -->
 <full-backup-content>
@@ -10,4 +10,8 @@
     <exclude domain="database" path="locations.db-journal" />
     <exclude domain="database" path="locations.db-wal" />
     <exclude domain="database" path="locations.db-shm" />
+    <exclude domain="database" path="goals.db" />
+    <exclude domain="database" path="goals.db-journal" />
+    <exclude domain="database" path="goals.db-wal" />
+    <exclude domain="database" path="goals.db-shm" />
 </full-backup-content>

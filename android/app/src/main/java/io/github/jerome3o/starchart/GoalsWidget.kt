@@ -11,20 +11,16 @@ import android.widget.RemoteViews
 import android.view.View
 import androidx.core.content.ContextCompat
 import androidx.work.BackoffPolicy
-import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
-import java.time.format.DateTimeFormatter
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -49,9 +45,7 @@ class GoalsWidgetProvider : AppWidgetProvider() {
 
     override fun onEnabled(context: Context) {
         schedulePeriodicRefresh(context)
-        WorkManager.getInstance(context).enqueue(
-            OneTimeWorkRequestBuilder<WidgetRefreshWorker>().setConstraints(networkConstraint()).build()
-        )
+        WorkManager.getInstance(context).enqueue(OneTimeWorkRequestBuilder<WidgetRefreshWorker>().build())
     }
 
     override fun onDisabled(context: Context) {
@@ -64,9 +58,6 @@ class GoalsWidgetProvider : AppWidgetProvider() {
         const val KEY_FAILED = "failed"
         private const val REFRESH_WORK = "widget-refresh"
 
-        private fun networkConstraint() =
-            Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
-
         private fun schedulePeriodicRefresh(context: Context) {
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 REFRESH_WORK,
@@ -78,7 +69,7 @@ class GoalsWidgetProvider : AppWidgetProvider() {
         /**
          * Logs a completion (or with [failed], a failure) slid on the widget's
          * card: bumps the cached counts so the widget updates instantly, then a
-         * worker posts it (idempotent client id, retried until the server has it).
+         * worker writes it to the local database (idempotent client id).
          */
         fun logFromWidget(context: Context, goalId: Long, failed: Boolean = false) {
             GoalsApi.cached(context)?.let { snap ->
@@ -89,7 +80,6 @@ class GoalsWidgetProvider : AppWidgetProvider() {
             }
             WorkManager.getInstance(context).enqueue(
                 OneTimeWorkRequestBuilder<WidgetLogWorker>()
-                    .setConstraints(networkConstraint())
                     .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                     .setInputData(workDataOf(
                         EXTRA_GOAL_ID to goalId, KEY_CLIENT_ID to UUID.randomUUID().toString(), KEY_FAILED to failed,
@@ -117,15 +107,12 @@ class GoalsWidgetProvider : AppWidgetProvider() {
             val zone = ZoneId.systemDefault()
             val now = System.currentTimeMillis()
             val period = snapshot?.periods?.get(14) ?: snapshot?.periods?.values?.firstOrNull()
-            val synced = GoalsApi.cachedAt(context)
             views.setTextViewText(
                 R.id.widget_period,
                 if (period == null) "" else {
                     val start = LocalDate.parse(period.startDate)
                     val day = (ChronoUnit.DAYS.between(start, LocalDate.now(zone)) + 1).coerceIn(1, period.days.toLong())
-                    val syncedText = if (synced > 0) DateTimeFormatter.ofPattern("HH:mm")
-                        .format(Instant.ofEpochMilli(synced).atZone(zone)) else "—"
-                    context.getString(R.string.widget_period, day.toInt(), period.days, syncedText)
+                    context.getString(R.string.widget_period, day.toInt(), period.days)
                 }
             )
 
@@ -134,7 +121,7 @@ class GoalsWidgetProvider : AppWidgetProvider() {
             views.setViewVisibility(R.id.widget_empty, if (goals.isEmpty()) View.VISIBLE else View.GONE)
             views.setTextViewText(
                 R.id.widget_empty,
-                context.getString(if (Sync.isLinked(context)) R.string.widget_empty else R.string.goals_unlinked)
+                context.getString(R.string.widget_empty)
             )
 
             // Normal: header + ~50dp rows. If every goal fits once the header
@@ -217,28 +204,26 @@ class GoalsWidgetProvider : AppWidgetProvider() {
 /** Background refresh of the goal snapshot the widget shows. */
 class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
-        // Fetch if we can (which re-renders); either way re-render so the
-        // now-line and pace keep moving while offline.
-        if (Sync.isLinked(applicationContext) && Sync.hasNetwork(applicationContext)) {
-            try { GoalsApi.fetch(applicationContext) } catch (_: Exception) {}
+        // Recompute (which re-renders), so the now-line, pace and a new
+        // period's reset show up without opening the app.
+        try { GoalsApi.fetch(applicationContext) } catch (_: Exception) {
+            GoalsWidgetProvider.refresh(applicationContext)
         }
-        GoalsWidgetProvider.refresh(applicationContext)
         return Result.success()
     }
 }
 
-/** Logs a completion tapped on the widget; retries until the server has it. */
+/** Logs a completion slid on the widget into the local database. */
 class WidgetLogWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
         val goalId = inputData.getLong(GoalsWidgetProvider.EXTRA_GOAL_ID, -1)
         val clientId = inputData.getString(GoalsWidgetProvider.KEY_CLIENT_ID)
-        if (goalId < 0 || !Sync.isLinked(applicationContext)) return Result.failure()
+        if (goalId < 0) return Result.failure()
         return try {
             GoalsApi.logCompletion(applicationContext, goalId, clientId, inputData.getBoolean(GoalsWidgetProvider.KEY_FAILED, false))
-            GoalsApi.fetch(applicationContext) // authoritative counts and pace
             Result.success()
-        } catch (_: Sync.UnauthorizedException) {
-            Result.failure()
+        } catch (_: IllegalArgumentException) {
+            Result.failure() // goal archived or gone
         } catch (_: Exception) {
             if (runAttemptCount < 8) Result.retry() else Result.failure()
         }

@@ -3,6 +3,7 @@
     xmlns:appfn="http://schemas.android.com/apk/androidx.appfunctions"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Only for map tiles (OpenFreeMap) and the one-time import from the old server. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -27,8 +28,6 @@
         android:maxSdkVersion="32" />
     <!-- Sideloaded app: exact alarms without a user toggle, for future reminders. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-    <!-- Alarms set through MCP take over the screen when they ring. -->
-    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
     <application
         android:allowBackup="true"
@@ -49,13 +48,6 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <!-- Pairing deep link: the server redirects here with the device token. -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="starchart" android:host="pair" />
             </intent-filter>
         </activity>
 
@@ -93,20 +85,6 @@
             android:name=".LocationService"
             android:exported="false"
             android:foregroundServiceType="location" />
-
-        <!-- Alarms, reminders and pinned notifications set through MCP (Schedules.kt). -->
-        <receiver
-            android:name=".ScheduleReceiver"
-            android:exported="false" />
-
-        <activity
-            android:name=".AlarmActivity"
-            android:excludeFromRecents="true"
-            android:exported="false"
-            android:launchMode="singleInstance"
-            android:showWhenLocked="true"
-            android:taskAffinity=""
-            android:turnScreenOn="true" />
 
         <!-- Exact-alarm watchdog that restarts tracking / fetches a fix if it goes quiet. -->
         <receiver
